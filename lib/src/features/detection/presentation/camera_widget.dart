@@ -57,28 +57,40 @@ class _CameraWidgetState extends State<CameraWidget> {
             const SizedBox(height: 12),
 
             // Controls
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
               children: [
                 FilledButton.icon(
                   onPressed: _controller.streaming ? null : _controller.startStreaming,
                   icon: Icon(_controller.streaming ? Icons.sensors : Icons.play_arrow_rounded),
                   label: Text(_controller.streaming ? 'Streaming...' : 'Start Streaming'),
                 ),
-                const SizedBox(width: 12),
                 OutlinedButton.icon(
                   onPressed: _controller.streaming ? () => _controller.stopStreaming() : null,
                   icon: const Icon(Icons.stop_rounded),
                   label: const Text('Stop'),
                 ),
-                const SizedBox(width: 12),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Use camera'),
+                    const Text('Camera'),
                     const SizedBox(width: 8),
                     Switch(
                       value: _controller.useCamera,
                       onChanged: (v) => _controller.setUseCamera(v),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Debug'),
+                    const SizedBox(width: 8),
+                    Switch(
+                      value: _controller.debugOverlay,
+                      onChanged: (v) => _controller.setDebugOverlay(v),
                     ),
                   ],
                 ),
@@ -120,6 +132,7 @@ class _CameraWidgetState extends State<CameraWidget> {
                       painter: DetectionPainter(
                         detections: _controller.detections,
                         sourceSize: paintSourceSize,
+                        debug: _controller.debugOverlay,
                       ),
                     ),
                     Positioned(
@@ -127,7 +140,7 @@ class _CameraWidgetState extends State<CameraWidget> {
                       top: 12,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.72),
+                          color: const Color.fromRGBO(0, 0, 0, 0.72),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Padding(
@@ -151,7 +164,7 @@ class _CameraWidgetState extends State<CameraWidget> {
                         right: 12,
                         bottom: 12,
                         child: DecoratedBox(
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.92), borderRadius: BorderRadius.circular(8)),
+                          decoration: BoxDecoration(color: const Color.fromRGBO(255, 255, 255, 0.92), borderRadius: BorderRadius.circular(8)),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             child: Text('${_controller.detections.length} detected', style: const TextStyle(fontWeight: FontWeight.w800)),

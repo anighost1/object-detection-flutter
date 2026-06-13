@@ -153,6 +153,7 @@ class _CameraPanel extends StatelessWidget {
                       painter: DetectionPainter(
                         detections: controller.detections,
                         sourceSize: paintSourceSize,
+                        debug: controller.debugOverlay,
                       ),
                     ),
                   ],
@@ -249,6 +250,14 @@ class _ControlPanel extends StatelessWidget {
               ),
               value: controller.useCamera,
               onChanged: controller.setUseCamera,
+            ),
+            const SizedBox(height: 10),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Debug overlay'),
+              subtitle: const Text('Show grid and crosshair'),
+              value: controller.debugOverlay,
+              onChanged: controller.setDebugOverlay,
             ),
             if (controller.errorMessage != null) ...[
               const SizedBox(height: 14),

@@ -27,6 +27,7 @@ class DetectionController extends ChangeNotifier {
   bool streaming = false;
   bool initializingCamera = true;
   bool useCamera = true;
+  bool debugOverlay = false;
   String? errorMessage;
   ui.Size previewSize = const ui.Size(640, 480);
   ui.Size detectionSize = const ui.Size(640, 480);
@@ -150,6 +151,12 @@ class DetectionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setDebugOverlay(bool enabled) {
+    if (debugOverlay == enabled) return;
+    debugOverlay = enabled;
+    notifyListeners();
+  }
+
   Future<void> _encodeAndSendFrame(
     CameraImage image,
     int sensorOrientation,
@@ -215,9 +222,21 @@ class DetectionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    unawaited(stopStreaming());
+    // Stop streaming synchronously by stopping the image stream immediately
+    // This prevents new frames from being processed during shutdown
+    if (cameraController?.value.isStreamingImages == true) {
+      unawaited(cameraController?.stopImageStream());
+    }
     _socketService.dispose();
-    cameraController?.dispose();
+    unawaited(_disposeCameraAsync());
     super.dispose();
+  }
+
+  Future<void> _disposeCameraAsync() async {
+    try {
+      await cameraController?.dispose();
+    } on Object {
+      // Ignore errors during camera disposal (e.g., if it's already disposed)
+    }
   }
 }
