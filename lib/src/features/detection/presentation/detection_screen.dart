@@ -181,15 +181,20 @@ class _CameraPanel extends StatelessWidget {
   }
 }
 
-class _ControlPanel extends StatelessWidget {
+class _ControlPanel extends StatefulWidget {
   const _ControlPanel(this.controller);
 
   final DetectionController controller;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+  State<_ControlPanel> createState() => _ControlPanelState();
+}
 
+class _ControlPanelState extends State<_ControlPanel> {
+  bool _showStatus = false;
+
+  @override
+  Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -197,101 +202,290 @@ class _ControlPanel extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Live detection',
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+            // Compact status header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: widget.controller.streaming
+                              ? Colors.green
+                              : (widget.controller.connected
+                                  ? Colors.orange
+                                  : Colors.red),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.controller.streaming
+                            ? 'Live'
+                            : (widget.controller.connected ? 'Ready' : 'Idle'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        width: 1,
+                        height: 16,
+                        color: Colors.grey[300],
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${widget.controller.detections.length} objects',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => setState(() => _showStatus = !_showStatus),
+                      child: Icon(
+                        _showStatus
+                            ? Icons.expand_less
+                            : Icons.expand_more,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Fast segment streaming with aligned camera coordinates.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 18),
-            _MetricRow(
-              label: 'Socket',
-              value: controller.connected ? 'Connected' : 'Disconnected',
-              positive: controller.connected,
-            ),
-            const SizedBox(height: 10),
-            _MetricRow(
-              label: 'Camera',
-              value: controller.useCamera
-                  ? (controller.cameraController?.value.isInitialized == true
-                      ? 'Ready'
-                      : 'Waiting')
-                  : 'Disabled',
-              positive: controller.useCamera &&
-                  controller.cameraController?.value.isInitialized == true,
-            ),
-            const SizedBox(height: 10),
-            _MetricRow(
-              label: 'Objects',
-              value: controller.detections.length.toString(),
-              positive: controller.detections.isNotEmpty,
-            ),
-            const SizedBox(height: 10),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Use camera'),
-              subtitle: Text(
-                controller.useCamera ? 'Preview enabled' : 'Preview disabled',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: const Color(0xFF6B7280)),
-              ),
-              value: controller.useCamera,
-              onChanged: controller.setUseCamera,
-            ),
-            const SizedBox(height: 10),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Debug overlay'),
-              subtitle: const Text('Show grid and crosshair'),
-              value: controller.debugOverlay,
-              onChanged: controller.setDebugOverlay,
-            ),
-            if (controller.errorMessage != null) ...[
-              const SizedBox(height: 14),
-              Text(
-                controller.errorMessage!,
-                style: const TextStyle(
-                  color: Color(0xFFB91C1C),
-                  fontWeight: FontWeight.w600,
+
+            // Expandable status details
+            if (_showStatus) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    _CompactStatusRow(
+                      label: 'Socket',
+                      value: widget.controller.connected
+                          ? 'Connected'
+                          : 'Disconnected',
+                      positive: widget.controller.connected,
+                    ),
+                    _CompactStatusRow(
+                      label: 'Camera',
+                      value: widget.controller.useCamera
+                          ? (widget.controller.cameraController?.value
+                                      .isInitialized ==
+                                  true
+                              ? 'Ready'
+                              : 'Waiting')
+                          : 'Disabled',
+                      positive: widget.controller.useCamera &&
+                          widget.controller.cameraController?.value
+                                  .isInitialized ==
+                              true,
+                    ),
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 12),
+
+            // Toggles
+            _CompactToggleTile(
+              label: 'Camera',
+              subtitle: widget.controller.useCamera
+                  ? 'Preview enabled'
+                  : 'Preview disabled',
+              value: widget.controller.useCamera,
+              onChanged: widget.controller.setUseCamera,
+            ),
+            const SizedBox(height: 8),
+            _CompactToggleTile(
+              label: 'Debug Grid',
+              subtitle: widget.controller.debugOverlay
+                  ? 'Grid visible'
+                  : 'Grid hidden',
+              value: widget.controller.debugOverlay,
+              onChanged: widget.controller.setDebugOverlay,
+            ),
+
+            // Error message
+            if (widget.controller.errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.red[50],
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.red[300]!),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, size: 16, color: Colors.red[700]),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        widget.controller.errorMessage!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.red[700],
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 14),
+
+            // Streaming controls
             FilledButton.icon(
-              onPressed: controller.streaming
-                  ? null
-                  : controller.startStreaming,
+              onPressed:
+                  widget.controller.streaming ? null : widget.controller.startStreaming,
               icon: Icon(
-                controller.streaming ? Icons.sensors : Icons.play_arrow_rounded,
+                widget.controller.streaming
+                    ? Icons.sensors
+                    : Icons.play_arrow_rounded,
+                size: 18,
               ),
               label: Text(
-                controller.streaming ? 'Streaming...' : 'Start Streaming',
+                widget.controller.streaming ? 'Streaming' : 'Start',
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: controller.streaming
-                  ? () => controller.stopStreaming()
+              onPressed: widget.controller.streaming
+                  ? () => widget.controller.stopStreaming()
                   : null,
-              icon: const Icon(Icons.stop_rounded),
+              icon: const Icon(Icons.stop_rounded, size: 18),
               label: const Text('Stop'),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CompactToggleTile extends StatelessWidget {
+  const _CompactToggleTile({
+    required this.label,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String subtitle;
+  final bool value;
+  final Function(bool) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactStatusRow extends StatelessWidget {
+  const _CompactStatusRow({
+    required this.label,
+    required this.value,
+    required this.positive,
+  });
+
+  final String label;
+  final String value;
+  final bool positive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Color(0xFF6B7280),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 12,
+            color:
+                positive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -349,48 +543,14 @@ class _DetectionCount extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Text(
-          '$count detected',
+          '$count objects',
           style: const TextStyle(
             color: Color(0xFF111827),
             fontWeight: FontWeight.w800,
+            fontSize: 12,
           ),
         ),
       ),
-    );
-  }
-}
-
-class _MetricRow extends StatelessWidget {
-  const _MetricRow({
-    required this.label,
-    required this.value,
-    required this.positive,
-  });
-
-  final String label;
-  final String value;
-  final bool positive;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF6B7280),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            color: positive ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
     );
   }
 }
