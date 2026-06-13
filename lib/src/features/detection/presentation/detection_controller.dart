@@ -12,7 +12,7 @@ class DetectionController extends ChangeNotifier {
   DetectionController({DetectionSocketService? socketService})
     : _socketService = socketService ?? DetectionSocketService();
 
-  static const _targetFrameGap = Duration(milliseconds: 120);
+  static const _targetFrameGap = Duration(milliseconds: 200);
 
   final DetectionSocketService _socketService;
 
